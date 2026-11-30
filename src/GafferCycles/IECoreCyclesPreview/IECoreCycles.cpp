@@ -41,6 +41,7 @@
 #include "util/path.h"
 #include "util/version.h"
 
+#include "IECore/Exception.h"
 #include "IECore/MessageHandler.h"
 #include "IECore/SimpleTypedData.h"
 
@@ -57,6 +58,7 @@ IECORE_PUSH_DEFAULT_VISIBILITY
 #include "graph/node.h"
 #include "scene/pass.h"
 #include "util/openimagedenoise.h"
+#include "util/image_maketx.h"
 IECORE_POP_DEFAULT_VISIBILITY
 
 namespace
@@ -483,6 +485,72 @@ const IECore::CompoundData *passes()
 bool openImageDenoiseSupported()
 {
 	return ccl::openimagedenoise_supported();
+}
+
+bool updateTextureCache( const std::string &fileName, const std::string &directory, const std::string &colorSpace, const std::string &alphaType, bool clear, const IECore::StringVectorData *sourceTextures )
+{
+	const auto *imageType = ccl::NodeType::find( ccl::ustring( "image_texture" ) );
+	const auto *alphaEnum = imageType->find_input( ccl::ustring( "alpha_type" ) )->enum_values;
+	const ccl::ustring alphaName( alphaType );
+	if( !alphaEnum->exists( alphaName ) )
+	{
+		throw IECore::Exception( "Unknown Cycles alpha mode: " + alphaType );
+	}
+
+	const auto alpha = static_cast<ccl::ImageAlphaType>( (*alphaEnum)[alphaName] );
+	const ccl::ustring space( colorSpace );
+	ccl::ImageMetaData metadata;
+	std::string sidecar;
+	const bool current = ccl::resolve_tx( fileName, directory, space, alpha, ccl::IMAGE_FORMAT_PLAIN, sidecar, metadata );
+	if( sidecar.empty() )
+	{
+		if( clear )
+		{
+			return false;
+		}
+		throw IECore::Exception( "Cannot resolve texture: " + fileName );
+	}
+	if( !clear && current )
+	{
+		return false;
+	}
+
+	const auto path = std::filesystem::u8path( sidecar );
+	if( std::filesystem::exists( path ) )
+	{
+		// resolve_tx() may return the input itself for tiled EXRs, TIFFs and .tx files.
+		if( std::filesystem::equivalent( path, std::filesystem::u8path( fileName ) ) )
+		{
+			return false;
+		}
+		// A different material may use this sidecar as its authored texture.
+		if( sourceTextures )
+		{
+			for( const auto &source : sourceTextures->readable() )
+			{
+				std::error_code error;
+				if( std::filesystem::equivalent( path, std::filesystem::u8path( source ), error ) )
+				{
+					return false;
+				}
+			}
+		}
+		auto image = OIIO::ImageInput::open( sidecar );
+		if( !image || !std::string_view( image->spec().get_string_attribute( "Software" ) ).starts_with( "Blender maketx v" ) )
+		{
+			throw IECore::Exception( "Existing file is not a native Cycles cache: " + sidecar );
+		}
+		image.reset();
+	}
+	if( clear )
+	{
+		return std::filesystem::remove( path );
+	}
+	if( !ccl::make_tx( fileName, sidecar, space, alpha, ccl::IMAGE_FORMAT_PLAIN ) )
+	{
+		throw IECore::Exception( "Could not generate texture cache for " + fileName );
+	}
+	return true;
 }
 
 bool optixDenoiseSupported()

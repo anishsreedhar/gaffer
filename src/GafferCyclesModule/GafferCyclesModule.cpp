@@ -57,6 +57,12 @@ using namespace GafferCycles;
 namespace
 {
 
+bool updateTextureCache( const std::string &fileName, const std::string &directory, const std::string &colorSpace, const std::string &alphaType, bool clear, const IECore::StringVectorData *sourceTextures )
+{
+	IECorePython::ScopedGILRelease release;
+	return IECoreCycles::updateTextureCache( fileName, directory, colorSpace, alphaType, clear, sourceTextures );
+}
+
 IECore::CompoundObjectPtr convertUSDMeshLightAttributesWrapper( const IECore::CompoundObject &attributes, bool copy )
 {
 	IECorePython::ScopedGILRelease r;
@@ -94,6 +100,7 @@ BOOST_PYTHON_MODULE( _GafferCycles )
 		object ieCoreCyclesModule( borrowed( PyImport_AddModule( "GafferCycles.IECoreCyclesPreview" ) ) );
 		scope().attr( "IECoreCyclesPreview" ) = ieCoreCyclesModule;
 		scope ieCoreCyclesScope( ieCoreCyclesModule );
+		def( "updateTextureCache", &updateTextureCache, ( arg_( "fileName" ), arg_( "directory" ), arg_( "colorSpace" ), arg_( "alphaType" ), arg_( "clear" ), arg_( "sourceTextures" ) = object() ) );
 
 		object shaderNetworkAlgoModule( borrowed( PyImport_AddModule( "GafferCycles.IECoreCyclesPreview.ShaderNetworkAlgo" ) ) );
 		scope().attr( "ShaderNetworkAlgo" ) = shaderNetworkAlgoModule;

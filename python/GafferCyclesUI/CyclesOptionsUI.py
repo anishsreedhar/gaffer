@@ -39,6 +39,7 @@ import IECore
 import Gaffer
 import GafferUI
 import GafferCycles
+from . import _TextureCache
 
 def __deviceSummary( plug ) :
 
@@ -336,6 +337,9 @@ Gaffer.Metadata.registerNode(
 
 			"layout:section:Session:summary" : __sessionSummary,
 			"layout:section:Scene:summary" : __sceneSummary,
+			"layout:customWidget:textureCacheActions:widgetType" : "GafferCyclesUI._TextureCache._CacheButtons",
+			"layout:customWidget:textureCacheActions:section" : "Texture Cache",
+			"layout:customWidget:textureCacheActions:index" : -1,
 			"layout:section:Sampling:summary" : __samplingSummary,
 			"layout:section:Path-Guiding:summary" : __pathGuidingSummary,
 			"layout:section:Ray Depth:summary" : __rayDepthSummary,

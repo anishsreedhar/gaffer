@@ -1679,6 +1679,17 @@ class RendererTest( GafferTest.TestCase ) :
 		render( "generate", source, True, True )
 		files = list( cache.glob( "*.tx" ) )
 		self.assertEqual( len( files ), 1 )
+		# A cache made ahead of time must resolve to the same file as the renderer.
+		update = GafferCycles.IECoreCyclesPreview.updateTextureCache
+		args = ( source.as_posix(), cache.as_posix(), "scene_linear", "auto" )
+		self.assertFalse( update( *args, False ) )
+		self.assertFalse( update( *args, True, IECore.StringVectorData( [ files[0].as_posix() ] ) ) )
+		self.assertTrue( update( *args, True ) )
+		self.assertFalse( files[0].exists() )
+		self.assertFalse( update( *args, True ) )
+		self.assertTrue( update( *args, False ) )
+		self.assertTrue( files[0].is_file() )
+		self.assertFalse( update( files[0].as_posix(), cache.as_posix(), "", "auto", True ) )
 		cached = OpenImageIO.ImageBuf( str( files[0] ) )
 		self.assertGreater( cached.spec().tile_width, 0 )
 		self.assertGreater( cached.spec().width, cached.spec().tile_width )

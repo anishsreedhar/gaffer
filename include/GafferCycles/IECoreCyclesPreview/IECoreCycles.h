@@ -37,6 +37,7 @@
 #include "GafferCycles/IECoreCyclesPreview/Export.h"
 
 #include "IECore/CompoundData.h"
+#include "IECore/VectorTypedData.h"
 
 #include <string>
 
@@ -60,6 +61,10 @@ IECORECYCLES_API int minorVersion();
 IECORECYCLES_API int patchVersion();
 /// Returns a string of the form "major.minor.patch"
 IECORECYCLES_API const std::string &versionString();
+
+/// Updates or removes the native Cycles sidecar for a single resolved image.
+/// Returns true if a file was written or removed.
+IECORECYCLES_API bool updateTextureCache( const std::string &fileName, const std::string &directory, const std::string &colorSpace, const std::string &alphaType, bool clear, const IECore::StringVectorData *sourceTextures );
 
 /// Returns all device data (for python bindings)
 IECORECYCLES_API const IECore::CompoundData *devices();
