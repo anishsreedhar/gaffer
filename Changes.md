@@ -10,7 +10,10 @@ Features
 Improvements
 ------------
 
-- USD : UsdGeomPointInstancers now always render as optimised native PointInstancer objects. The legacy adaptor which rendered them via an Instancer node has been removed, along with the Viewer's "Expand USD Instancers" menu item.
+- USD :
+  - UsdGeomPointInstancers now always render as optimised native PointInstancer objects. The legacy adaptor which rendered them via an Instancer node has been removed, along with the Viewer's "Expand USD Instancers" menu item.
+  - Fixed loading when a primvars:* attribute conflicts with a primitive variable loaded from a schema attribute, for instance `PointBased.points`. The schema attribute now takes precedence and a warning is emitted.
+  - Fixed loading of non-standard component connections in Arnold materials exported from Solaris.
 - Transform : Added an `extraTransform` plug, allowing an expression to specify the transform as an `M44f` rather than separate translate, rotate and scale components.
 - BoolPlug : Added support for connections from array-valued plugs such as StringVectorDataPlug. The BoolPlug's value is true when the input array is non-empty, and false when the input array is empty.
 - PlugAlgo : Added more type coercions to `setValueFromData()`, allowing BoolPlugs and NumericPlugs to be set from StringData.
@@ -32,6 +35,10 @@ Improvements
   - Points are now stored in a child `points` container, instead of being alongside the `interpolation` plug.
   - Serialisations use the `addPoint()` API, and reference points by index rather than name.
 - Node, Box, ShaderTweaks, AttributeTweaks, OptionTweaks : Added ramp items to plug creation menus.
+- SceneAlgo : Improved `history()` performance and reduced memory usage by sharing identical contexts between `History` objects.
+- MetadataWidget : Prevented creation of redundant metadata with the same value as a previously registered fallback.
+- ReverseWinding : The first vertex for each face now remains unchanged, better matching other DCCs.
+- SceneReader, SceneWriter : When reversing the winding on meshes, the first vertex for each face now remains unchanged, better matching other DCCs.
 
 Fixes
 -----
@@ -46,6 +53,7 @@ Fixes
   - Fixed refusal to edit optional parameters on lights, such as the renderer-specific parameters on USD lights.
   - Fixed bug that misattributed shader parameter edits to ShaderTweaks nodes when the `shader` plug didn't match the inspected attribute.
 - LightTool : Fixed messaging for parameters which were not editable, for example because they originated in a SceneReader.
+- PlugLayout : Fixed failure to update custom widgets when `activator` or `visibilityActivator` metadata registrations changed.
 
 API
 ---
@@ -87,6 +95,7 @@ Breaking Changes
 - MeshSegments : Changed behaviour when setting `connectivity` to "". Previously, this used vertex topology, now it passes through the input unchanged. This aligns better with other geometry processing nodes.
 - EditScopeAlgo : Removed `acquireSetEdits()` function.
 - RampPlug : Moved point plugs to a `points` child container. Old `.gfr` files are converted automatically on load.
+- SceneAlgo : Made `context` member of `History` objects const. The Python binding of the `context` property now returns a copy. Use `getContext( _copy = False )` if you need access to the stored context and are confident you're not modifying anything.
 
 Build
 -----
@@ -94,6 +103,7 @@ Build
 - C++ : Updated to C++20.
 - GCC : Updated to 14.2.1 for Linux builds.
 - Boost : Updated to version 1.88.0.
+- Cortex : Updated to version 10.8.0.0a1.
 - Expat : Updated to version 2.10.0.
 - Fmt : Updated to version 12.1.0.
 - FreeType : Updated to version 2.14.3.
@@ -126,8 +136,24 @@ Build
 - ZLib : Updated to version 1.3.1.
 - Windows : Updated Windows SDK to version 10.0.22621.0.
 
-1.7.x.x (relative to 1.7.7.0)
+1.7.x.x (relative to 1.7.8.0)
 =======
+
+Fixes
+-----
+
+- Viewer : Fixed bounding boxes enabled by the `gl:primitive:bound` attribute.
+- PointInstancer : Fixed handling of Varying and FaceVarying primitive variables. These are now accepted anywhere a Vertex variable is.
+
+Build
+-----
+
+- Cortex : Updated to version 10.7.4.2.
+
+1.7.8.0 (relative to 1.7.7.0)
+=======
+
+> Note : GafferML is not included in this release due to the unexpected removal of the [ONNX Runtime repository](https://github.com/microsoft/onnxruntime).
 
 Improvements
 ------------
@@ -135,6 +161,7 @@ Improvements
 - MeshSplit : Added `ignoreMissing` plug.
 - Cycles : Added render-time translation of `UsdPreviewSurface` normal maps, these require a FaceVarying `uv` primitive variable to render correctly.
 - Parent, Duplicate, Instancer, Group, MergeScenes : Improved performance when handling large numbers of sets.
+- Viewer : Added a search field to the channels menu.
 - RampPlug : Added ability to load `.gfr` files saved from Gaffer 1.8.
 - Arnold : Enabled automatic instancing when `ai:polymesh:subdiv_iterations` is zero, even when the other subdivision attributes imply view-dependence.
 
@@ -152,6 +179,7 @@ Fixes
 - Plug : Fixed potential hang calling `removeOutputs()` from Python.
 - Display : Fixed potential hang calling `setDriver()` from Python.
 - Viewer, InteractiveRender : Fixed bug preventing updates to PointInstancers when the `render:includedPurposes` or `render:deformationBlur` options were changed.
+- ImageSelectionTool, PaintTool : Fixed potential hangs.
 
 API
 ---
